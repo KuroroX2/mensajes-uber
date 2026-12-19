@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { listTemplates } from '../lib/db'
 import { generateMessage, initSelections } from '../lib/messageEngine'
-import { useAuth } from '../context/authStore'
 
 export default function Home() {
   const [templates, setTemplates] = useState([])
@@ -10,7 +9,6 @@ export default function Home() {
   const [selections, setSelections] = useState({})
   const [loading, setLoading] = useState(true)
   const [copied, setCopied] = useState(false)
-  const { signOut } = useAuth()
 
   useEffect(() => {
     listTemplates().then((ts) => {
@@ -76,14 +74,9 @@ export default function Home() {
     <>
       <header className="app-header">
         <h1>📍 Mensajes Uber</h1>
-        <span style={{ display: 'flex', gap: 4 }}>
-          <Link to="/plantillas" className="btn-ghost">
-            Plantillas
-          </Link>
-          <button className="btn-ghost" onClick={signOut}>
-            Salir
-          </button>
-        </span>
+        <Link to="/plantillas" className="btn-ghost">
+          Plantillas
+        </Link>
       </header>
 
       <main className="app-main">

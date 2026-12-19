@@ -1,104 +1,76 @@
-// Capa de datos sobre Supabase.
-// Tabla `templates`: { id uuid, user_id uuid, name text, content jsonb, timestamps }.
-// El RLS garantiza que cada usuario solo ve/edita lo suyo (ver supabase/schema.sql).
+// Capa de datos local: lee las plantillas predeterminadas desde src/data/templates.json
+// (versionadas en GitHub) y guarda ediciones locales opcionales en localStorage.
 
-import { supabase } from './supabase'
-import { buildSeedTemplate } from './seed'
+import defaultTemplates from '../data/templates.json'
 
-// --- mapeo fila <-> objeto plantilla ---
-function rowToTemplate(row) {
-  const content = row.content || {}
-  return {
-    id: row.id,
-    name: row.name || '',
-    greeting: content.greeting || '',
-    fields: content.fields || [],
-    fragments: content.fragments || [],
-  }
+const STORAGE_KEY = 'mensajes_uber_templates_v1'
+
+function clone(data) {
+  return JSON.parse(JSON.stringify(data))
 }
 
-function templateToRow(t, userId) {
-  return {
-    ...(t.id ? { id: t.id } : {}),
-    user_id: userId,
-    name: t.name,
-    content: {
-      greeting: t.greeting || '',
-      fields: t.fields || [],
-      fragments: t.fragments || [],
-    },
-    updated_at: new Date().toISOString(),
-  }
-}
-
-async function currentUserId() {
-  const { data } = await supabase.auth.getUser()
-  return data.user?.id ?? null
-}
-
-// Evita sembrar dos veces (StrictMode dispara los effects dos veces en dev).
-const seedInFlight = new Map()
-
-async function ensureSeed(userId) {
-  if (seedInFlight.has(userId)) return seedInFlight.get(userId)
-  const p = (async () => {
-    const { count } = await supabase
-      .from('templates')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', userId)
-    if ((count ?? 0) === 0) {
-      const seed = buildSeedTemplate()
-      await supabase.from('templates').insert(
-        templateToRow(
-          { name: seed.name, greeting: seed.greeting, fields: seed.fields, fragments: seed.fragments },
-          userId
-        )
-      )
-    }
-  })()
-  seedInFlight.set(userId, p)
+function readLocal() {
   try {
-    await p
-  } finally {
-    seedInFlight.delete(userId)
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed : null
+  } catch {
+    return null
   }
-  return p
+}
+
+function writeLocal(templates) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(templates))
+}
+
+export function hasLocalChanges() {
+  return readLocal() !== null
+}
+
+export async function resetToDefaults() {
+  localStorage.removeItem(STORAGE_KEY)
+  return clone(defaultTemplates)
 }
 
 export async function listTemplates() {
-  const userId = await currentUserId()
-  if (!userId) return []
-  await ensureSeed(userId)
-  const { data, error } = await supabase
-    .from('templates')
-    .select('*')
-    .order('created_at', { ascending: true })
-  if (error) throw error
-  return (data || []).map(rowToTemplate)
+  return readLocal() ?? clone(defaultTemplates)
 }
 
 export async function getTemplate(id) {
-  const { data, error } = await supabase.from('templates').select('*').eq('id', id).maybeSingle()
-  if (error) throw error
-  return data ? rowToTemplate(data) : null
+  const templates = await listTemplates()
+  return templates.find((t) => t.id === id) || null
 }
 
 export async function saveTemplate(template) {
-  const userId = await currentUserId()
-  if (!userId) throw new Error('No hay sesión activa.')
-  const row = templateToRow(template, userId)
-  const { data, error } = await supabase
-    .from('templates')
-    .upsert(row, { onConflict: 'id' })
-    .select()
-    .single()
-  if (error) throw error
-  return rowToTemplate(data)
+  const templates = await listTemplates()
+  const id =
+    template.id ||
+    (crypto.randomUUID && crypto.randomUUID()) ||
+    `tpl-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+
+  const saved = {
+    id,
+    name: template.name || '',
+    greeting: template.greeting || '',
+    fields: template.fields || [],
+    fragments: template.fragments || [],
+  }
+
+  const idx = templates.findIndex((t) => t.id === id)
+  if (idx >= 0) {
+    templates[idx] = saved
+  } else {
+    templates.push(saved)
+  }
+
+  writeLocal(templates)
+  return saved
 }
 
 export async function deleteTemplate(id) {
-  const { error } = await supabase.from('templates').delete().eq('id', id)
-  if (error) throw error
+  const templates = await listTemplates()
+  writeLocal(templates.filter((t) => t.id !== id))
 }
 
 export function emptyTemplate() {
