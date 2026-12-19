@@ -57,7 +57,7 @@
     "fragments": [
       {
         "id": "f-domi",
-        "text": "¿Tiene espacio en el maletero? Llevamos un coche que se pliega y una bebé con su silla, la instalación solo demora unos segundos.",
+        "text": "¿Tiene espacio en el maletero? Llevamos un coche plegable.",
         "order": 0,
         "conditions": [
           {
