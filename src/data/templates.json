@@ -46,6 +46,12 @@
         "id": "domi",
         "label": "🍼 Viajamos con la Domi (en coche)",
         "type": "toggle"
+      },
+      {
+        "id": "feria",
+        "label": "🎄 Feria navideña en Tobalaba (diciembre)",
+        "type": "toggle",
+        "autoMonth": 11
       }
     ],
     "fragments": [
@@ -72,6 +78,10 @@
           {
             "fieldId": "origen",
             "value": "abajo"
+          },
+          {
+            "fieldId": "feria",
+            "value": false
           }
         ]
       },
@@ -87,6 +97,10 @@
           {
             "fieldId": "origen",
             "value": "arriba"
+          },
+          {
+            "fieldId": "feria",
+            "value": false
           }
         ]
       },
@@ -98,6 +112,10 @@
           {
             "fieldId": "horario",
             "value": "tarde"
+          },
+          {
+            "fieldId": "feria",
+            "value": false
           }
         ]
       },
@@ -109,6 +127,21 @@
           {
             "fieldId": "horario",
             "value": "noche"
+          },
+          {
+            "fieldId": "feria",
+            "value": false
+          }
+        ]
+      },
+      {
+        "id": "f-feria",
+        "text": "Los pasajes por Diego Portales están cerrados. Y por Tobalaba se está instalando una feria navideña. Hay que entrar desde Av. La Florida por calle Valle del Sol.",
+        "order": 5,
+        "conditions": [
+          {
+            "fieldId": "feria",
+            "value": true
           }
         ]
       }

@@ -30,7 +30,7 @@ export function initSelections(template, now = new Date()) {
   const sel = {}
   for (const f of template.fields || []) {
     if (f.type === 'toggle') {
-      sel[f.id] = false
+      sel[f.id] = typeof f.autoMonth === 'number' ? now.getMonth() === f.autoMonth : false
     } else if (f.type === 'select') {
       sel[f.id] = f.autoTime ? autoTimeValue(f, now) : f.options?.[0]?.value ?? ''
     }
