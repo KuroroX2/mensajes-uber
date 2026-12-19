@@ -8,7 +8,7 @@ export default function Home() {
   const [activeId, setActiveId] = useState('')
   const [selections, setSelections] = useState({})
   const [loading, setLoading] = useState(true)
-  const [copied, setCopied] = useState(false)
+  const [copiedMsg, setCopiedMsg] = useState('')
 
   useEffect(() => {
     listTemplates().then((ts) => {
@@ -41,20 +41,37 @@ export default function Home() {
     [template, selections]
   )
 
-  async function copy() {
+  const quickToggleFragments = useMemo(() => {
+    if (!template?.fields || !template?.fragments) return []
+    return template.fields
+      .filter((f) => f.type === 'toggle')
+      .map((f) => {
+        const frag = template.fragments.find(
+          (fr) =>
+            fr.text?.trim() &&
+            fr.conditions?.length === 1 &&
+            fr.conditions[0].fieldId === f.id &&
+            fr.conditions[0].value === true
+        )
+        return frag ? { id: f.id, label: f.label, text: frag.text.trim() } : null
+      })
+      .filter(Boolean)
+  }, [template])
+
+  async function copyText(text, feedback = '¡Copiado al portapapeles! ✓') {
     try {
-      await navigator.clipboard.writeText(message)
+      await navigator.clipboard.writeText(text)
     } catch {
       // Fallback para navegadores/contextos sin Clipboard API
       const ta = document.createElement('textarea')
-      ta.value = message
+      ta.value = text
       document.body.appendChild(ta)
       ta.select()
       document.execCommand('copy')
       document.body.removeChild(ta)
     }
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2500)
+    setCopiedMsg(feedback)
+    setTimeout(() => setCopiedMsg(''), 2500)
   }
 
   if (loading) {
@@ -116,10 +133,20 @@ export default function Home() {
               <textarea readOnly rows={7} value={message} />
             </div>
 
-            <button className="btn" onClick={copy}>
+            <button className="btn" onClick={() => copyText(message)}>
               Copiar mensaje
             </button>
-            <div className="toast">{copied ? '¡Copiado al portapapeles! ✓' : ''}</div>
+            {quickToggleFragments.map((item) => (
+              <button
+                key={item.id}
+                className="btn btn-outline"
+                style={{ marginTop: 10 }}
+                onClick={() => copyText(item.text, `¡Copiado: ${item.label}! ✓`)}
+              >
+                Copiar solo: {item.label}
+              </button>
+            ))}
+            <div className="toast">{copiedMsg}</div>
           </>
         )}
       </main>
