@@ -43,6 +43,7 @@ export default function Home() {
 
   const quickToggleFragments = useMemo(() => {
     if (!template?.fields || !template?.fragments) return []
+    const greeting = (template.greeting || '').trim()
     return template.fields
       .filter((f) => f.type === 'toggle')
       .map((f) => {
@@ -53,7 +54,13 @@ export default function Home() {
             fr.conditions[0].fieldId === f.id &&
             fr.conditions[0].value === true
         )
-        return frag ? { id: f.id, label: f.label, text: frag.text.trim() } : null
+        if (!frag) return null
+        const fragText = frag.text.trim()
+        return {
+          id: f.id,
+          label: f.label,
+          text: greeting ? `${greeting} ${fragText}` : fragText,
+        }
       })
       .filter(Boolean)
   }, [template])
